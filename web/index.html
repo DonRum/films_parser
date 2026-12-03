@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Кіно Тримісто</title>
+  <meta name="theme-color" content="#15171c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="top">
+      <h1>Кіно Тримісто</h1>
+      <button id="filterBtn" class="icon-btn" aria-label="Кінотеатри">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
+        <span id="filterCount"></span>
+      </button>
+    </div>
+    <input id="search" type="search" placeholder="Пошук фільму…" autocomplete="off">
+    <nav id="days" class="chips" aria-label="Дата"></nav>
+  </header>
+
+  <dialog id="filterDlg">
+    <form method="dialog">
+      <h2>Кінотеатри</h2>
+      <div id="cinemaList"></div>
+      <div class="dlg-actions">
+        <button type="button" id="selAll">Усі</button>
+        <button value="ok" class="primary">Готово</button>
+      </div>
+    </form>
+  </dialog>
+
+  <main id="list" aria-live="polite"><p class="empty">Завантаження…</p></main>
+
+  <footer id="status"></footer>
+  <script src="app.js"></script>
+</body>
+</html>
