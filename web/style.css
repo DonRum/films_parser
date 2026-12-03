@@ -105,3 +105,9 @@ dialog input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--acc
 }
 :root { --access: #1d6b4f; --access-fg: #fff; --access-bg: #dff3ea; }
 @media (prefers-color-scheme: dark) { :root { --access: #5fd3a3; --access-fg: #0b2219; --access-bg: #163b2d; } }
+.warn {
+  margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; font-size: .85rem;
+  background: var(--warn-bg); color: var(--fg); border: 1px solid var(--warn-line);
+}
+:root { --warn-bg: #fff4d6; --warn-line: #e3b341; }
+@media (prefers-color-scheme: dark) { :root { --warn-bg: #3a2f12; --warn-line: #a07a1c; } }

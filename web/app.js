@@ -140,6 +140,15 @@ function accessOn(m, day) {
     a.pjm && "жестова мова"].filter(Boolean);
 }
 
+/** Warning text when Kino Dostępne tags may be outdated, else null. */
+function accessWarning() {
+  const d = state.data;
+  if (!d.access_stale) return null;
+  if (!d.access_updated) return "Дані Kino Dostępne зараз недоступні, тому мітки доступності не показано.";
+  const when = new Date(d.access_updated).toLocaleString("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  return `Не вдалося оновити дані Kino Dostępne. Мітки доступності станом на ${when}, можуть бути неактуальні.`;
+}
+
 function render() {
   const q = norm(state.query);
   const now = new Date();
@@ -153,13 +162,15 @@ function render() {
   }
   items.sort((a, b) => a.shows[0].date - b.shows[0].date);
 
+  const warn = state.accessOnly && accessWarning();
+  const banner = warn ? `<p class="warn">${esc(warn)}</p>` : "";
   if (!items.length) {
-    $("#list").innerHTML = `<p class="empty">${q ? "Нічого не знайдено"
+    $("#list").innerHTML = banner + `<p class="empty">${q ? "Нічого не знайдено"
       : state.accessOnly ? "Цього дня немає сеансів з доступністю" : "Цього дня сеансів немає"}</p>`;
     return 0;
   }
   const sep = `<span aria-hidden="true"> · </span><span class="sr-only">, </span>`;
-  $("#list").innerHTML = items.map(({ m, shows, access }, idx) => {
+  $("#list").innerHTML = banner + items.map(({ m, shows, access }, idx) => {
     const byCinema = {};
     for (const s of shows) (byCinema[s.cinema_id] ||= []).push(s);
     const meta = [
@@ -198,8 +209,11 @@ function renderStatus() {
   const u = new Date(state.data.updated);
   const errs = state.data.errors || [];
   const names = { helios: "Helios", spektrum: "Spektrum", zak: "Klub Żak", kameralne: "Kameralne Cafe", multikino: "Multikino", kinodostepne: "Kino Dostępne" };
+  const cinemaErrs = errs.filter((e) => e.source !== "kinodostepne");
+  const warn = accessWarning();
   $("#status").innerHTML = `Розклад оновлено ${u.toLocaleString("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` +
-    (errs.length ? `<br><span class="err">Не вдалося оновити: <span lang="pl">${errs.map((e) => esc(names[e.source] || e.source)).join(", ")}</span>. Показано попередні дані.</span>` : "");
+    (cinemaErrs.length ? `<br><span class="err">Не вдалося оновити: <span lang="pl">${cinemaErrs.map((e) => esc(names[e.source] || e.source)).join(", ")}</span>. Показано попередні дані.</span>` : "") +
+    (warn ? `<br><span class="err">${esc(warn)}</span>` : "");
 }
 
 $("#search").addEventListener("input", (e) => {
@@ -216,9 +230,9 @@ accessBtn.onclick = () => {
   accessBtn.setAttribute("aria-pressed", String(state.accessOnly));
   if (!state.data) return;
   const n = render();
-  announce(state.accessOnly
+  announce((state.accessOnly
     ? (n ? `Лише з доступністю: ${plural(n, "фільм", "фільми", "фільмів")}` : "Цього дня немає сеансів з доступністю")
-    : `Показано всі фільми: ${n}`, 0);
+    : `Показано всі фільми: ${n}`) + (state.accessOnly && accessWarning() ? `. ${accessWarning()}` : ""), 0);
 };
 $("#filterDlg").addEventListener("close", saveFilter);
 $("#selAll").onclick = () => {

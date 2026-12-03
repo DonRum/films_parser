@@ -28,6 +28,9 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q tests
       - name: Scrape cinemas
+        env:
+          # Fallback for Kino Dostępne tags if its site is down: the last published schedule.
+          PREVIOUS_DATA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/movies.json
         run: python -m scraper.run _site/movies.json
       - name: Assemble site
         run: cp -r web/* _site/
