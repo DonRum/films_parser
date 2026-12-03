@@ -10,6 +10,7 @@
 html { font: -apple-system-body; }
 @supports not (font: -apple-system-body) { html { font-size: 100%; } }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0; background: var(--bg); color: var(--fg); line-height: 1.4;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -120,3 +121,15 @@ dialog input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--acc
 .chip.check { display: inline-flex; align-items: center; gap: 8px; }
 .chip.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .time.started { border-style: dashed; }
+.day-group { margin-bottom: 6px; }
+.day-head { margin: 0 0 8px; font-size: 1rem; }
+.day-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px;
+  border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-weight: 700;
+  text-align: left; cursor: pointer;
+}
+.day-count { margin-left: auto; font-weight: 400; color: var(--muted); font-size: .85rem; }
+.chev::before { content: "▸"; display: inline-block; transition: transform .15s; }
+.day-toggle[aria-expanded="true"] .chev::before { transform: rotate(90deg); }
+.movie-title { margin: 0; font-size: 1.05rem; }
+.day-body .cinema-name { font-size: .85rem; font-weight: 600; margin: 0; }

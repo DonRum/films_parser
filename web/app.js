@@ -19,6 +19,7 @@ const state = {
   showPast: localStorage.getItem("showPast") === "1",
   cutoff: 0, // screenings starting before this are "past" (set when the page is loaded / refreshed)
   lang: pickLang(),
+  collapsed: new Set(), // days folded in search results
 };
 
 function pickLang() {
@@ -39,6 +40,7 @@ const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const longDate = (d) => new Intl.DateTimeFormat(T().locale, { weekday: "long", day: "numeric", month: "long" }).format(d);
 const shortDay = (d) => new Intl.DateTimeFormat(T().locale, { weekday: "short" }).format(d).replace(/\.$/, "");
+const cap = (s) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 const when = (iso) => new Date(iso).toLocaleString(T().locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function plural(n, forms) {
@@ -199,67 +201,125 @@ function accessWarning() {
   return d.access_updated ? T().accessStale(when(d.access_updated)) : T().accessNone;
 }
 
-/** Renders the list and returns how many films are shown. */
+/** Screenings of a film on one day, after cinema / past filters. */
+function showsOn(m, day) {
+  return m.screenings.filter((s) => dayKey(s.date) === day && !state.hidden.has(s.cinema_id)
+    && (state.showPast || s.date >= state.cutoff));
+}
+
+/** Films to show on a day: [{m, shows, access}], sorted by first screening. */
+function itemsFor(day, q) {
+  const items = [];
+  for (const m of state.data.movies) {
+    if (q && !norm(`${m.title} ${m.original_title}`).includes(q)) continue;
+    const access = accessOn(m, day);
+    if (state.accessOnly && !access) continue;
+    const shows = showsOn(m, day);
+    if (shows.length) items.push({ m, shows, access });
+  }
+  return items.sort((a, b) => a.shows[0].date - b.shows[0].date);
+}
+
+let cardSeq = 0;
+/** One film card. `h` is the heading level of the film title (cinema names get h+1). */
+function movieCard({ m, shows, access }, h, now) {
+  const t = T();
+  const byCinema = {};
+  for (const s of shows) (byCinema[s.cinema_id] ||= []).push(s);
+  const sep = `<span aria-hidden="true"> · </span><span class="sr-only">, </span>`;
+  const meta = [
+    m.original_title && m.original_title !== m.title ? `<span lang="und">${esc(m.original_title)}</span>` : null,
+    m.year ? esc(m.year) : null,
+    m.duration ? `${m.duration} ${t.minutes}` : null,
+    m.genres?.length ? `<span lang="pl">${esc(m.genres.slice(0, 2).join(", "))}</span>` : null,
+  ].filter(Boolean).join(sep);
+  const cinemas = Object.entries(byCinema).map(([cid, ss]) => {
+    const c = state.cinemas[cid] || { name: cid, city: "" };
+    return `<section class="cinema">
+      <h${h + 1} class="cinema-name"><span lang="pl">${esc(c.name)}</span> <small lang="pl">${esc(c.city)}</small></h${h + 1}>
+      <ul class="times" role="list">${ss.map((s) => {
+        const soldOut = s.seats_left === 0;
+        const started = s.date < now;
+        const gone = s.date < state.cutoff; // only visible with "past screenings" on
+        const tag = [soldOut ? t.soldOut : started && !gone ? t.started : null,
+          s.format && s.format !== "2D" ? s.format : null, s.lang ? langLabel(s.lang) : null, s.note]
+          .filter(Boolean).join(" · ");
+        const cls = gone || soldOut ? " past" : started ? " started" : "";
+        return `<li><a class="time${cls}" href="${esc(s.url || c.url)}"
+          target="_blank" rel="noopener" aria-label="${esc(screeningLabel(s, c, now))}">
+          <b>${hhmm(s.date)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}</a></li>`;
+      }).join("")}</ul></section>`;
+  }).join("");
+  const titleId = `t${cardSeq++}`;
+  return `<article class="movie" aria-labelledby="${titleId}">
+    ${m.poster ? `<img class="poster" loading="lazy" src="${esc(m.poster)}" alt="" onerror="this.outerHTML='<div class=poster></div>'">` : `<div class="poster"></div>`}
+    <div><h${h} id="${titleId}" class="movie-title" lang="pl">${esc(m.title)}</h${h}>${meta ? `<p class="meta">${meta}</p>` : ""}
+    ${access ? `<p class="access"><span class="access-icon" aria-hidden="true">🎧</span>
+      <span><span lang="pl">Kino Dostępne</span>: ${esc(access.join(", "))}</span></p>` : ""}${cinemas}
+    ${m.description ? `<details><summary>${esc(t.description)}<span class="sr-only">: <span lang="pl">${esc(m.title)}</span></span></summary>
+      <p lang="pl">${esc(m.description)}</p>${m.director ? `<p>${esc(t.director)}: <span lang="pl">${esc(m.director)}</span></p>` : ""}</details>` : ""}
+    </div></article>`;
+}
+
+/** All days that have any screening, from today on. */
+function allDays() {
+  const today = dayKey(new Date());
+  return [...new Set(state.data.movies.flatMap((m) => m.screenings.map((s) => dayKey(s.date))))]
+    .filter((d) => d >= today).sort();
+}
+
+/** Renders the list; returns how many films are shown (in search mode: distinct films over all days). */
 function render() {
   const t = T();
   const q = norm(state.query);
   const now = new Date();
-  const items = [];
-  for (const m of state.data.movies) {
-    if (q && !norm(`${m.title} ${m.original_title}`).includes(q)) continue;
-    const shows = m.screenings.filter((s) => dayKey(s.date) === state.day && !state.hidden.has(s.cinema_id)
-      && (state.showPast || s.date >= state.cutoff));
-    const access = accessOn(m, state.day);
-    if (state.accessOnly && !access) continue;
-    if (shows.length) items.push({ m, shows, access });
-  }
-  items.sort((a, b) => a.shows[0].date - b.shows[0].date);
+  cardSeq = 0;
+  // While searching, the day picker doesn't apply: results cover every day, grouped.
+  $("#days").hidden = !!q;
 
   const warn = state.accessOnly && accessWarning();
   const banner = warn ? `<p class="warn">${esc(warn)}</p>` : "";
+
+  if (q) {
+    const groups = allDays().map((day) => ({ day, items: itemsFor(day, q) })).filter((g) => g.items.length);
+    state.lastSearch = { films: new Set(groups.flatMap((g) => g.items.map((i) => i.m.key))).size, days: groups.length };
+    if (!groups.length) {
+      $("#list").innerHTML = banner + `<p class="empty">${esc(t.notFound)}</p>`;
+      return 0;
+    }
+    $("#list").innerHTML = banner + groups.map(({ day, items }) => {
+      const d = new Date(`${day}T12:00:00`);
+      const open = !state.collapsed.has(day);
+      return `<section class="day-group">
+        <h2 class="day-head"><button type="button" class="day-toggle" data-day="${day}"
+          aria-expanded="${open}" aria-controls="g-${day}">
+          <span class="chev" aria-hidden="true"></span>
+          <span>${esc(cap(longDate(d)))}</span><span class="sr-only">, </span> <span class="day-count">${esc(films(items.length))}</span></button></h2>
+        <div id="g-${day}" class="day-body"${open ? "" : " hidden"}>${items.map((it) => movieCard(it, 3, now)).join("")}</div>
+      </section>`;
+    }).join("");
+    return state.lastSearch.films;
+  }
+
+  const items = itemsFor(state.day, "");
   if (!items.length) {
-    $("#list").innerHTML = banner + `<p class="empty">${esc(q ? t.notFound : state.accessOnly ? t.noAccess : t.noShows)}</p>`;
+    $("#list").innerHTML = banner + `<p class="empty">${esc(state.accessOnly ? t.noAccess : t.noShows)}</p>`;
     return 0;
   }
-  const sep = `<span aria-hidden="true"> · </span><span class="sr-only">, </span>`;
-  $("#list").innerHTML = banner + items.map(({ m, shows, access }, idx) => {
-    const byCinema = {};
-    for (const s of shows) (byCinema[s.cinema_id] ||= []).push(s);
-    const meta = [
-      m.original_title && m.original_title !== m.title ? `<span lang="und">${esc(m.original_title)}</span>` : null,
-      m.year ? esc(m.year) : null,
-      m.duration ? `${m.duration} ${t.minutes}` : null,
-      m.genres?.length ? `<span lang="pl">${esc(m.genres.slice(0, 2).join(", "))}</span>` : null,
-    ].filter(Boolean).join(sep);
-    const cinemas = Object.entries(byCinema).map(([cid, ss]) => {
-      const c = state.cinemas[cid] || { name: cid, city: "" };
-      return `<section class="cinema">
-        <h3 class="cinema-name"><span lang="pl">${esc(c.name)}</span> <small lang="pl">${esc(c.city)}</small></h3>
-        <ul class="times" role="list">${ss.map((s) => {
-          const soldOut = s.seats_left === 0;
-          const started = s.date < now;
-          const gone = s.date < state.cutoff; // only visible with "past screenings" on
-          const tag = [soldOut ? t.soldOut : started && !gone ? t.started : null,
-            s.format && s.format !== "2D" ? s.format : null, s.lang ? langLabel(s.lang) : null, s.note]
-            .filter(Boolean).join(" · ");
-          const cls = gone || soldOut ? " past" : started ? " started" : "";
-          return `<li><a class="time${cls}" href="${esc(s.url || c.url)}"
-            target="_blank" rel="noopener" aria-label="${esc(screeningLabel(s, c, now))}">
-            <b>${hhmm(s.date)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}</a></li>`;
-        }).join("")}</ul></section>`;
-    }).join("");
-    const titleId = `t${idx}`;
-    return `<article class="movie" aria-labelledby="${titleId}">
-      ${m.poster ? `<img class="poster" loading="lazy" src="${esc(m.poster)}" alt="" onerror="this.outerHTML='<div class=poster></div>'">` : `<div class="poster"></div>`}
-      <div><h2 id="${titleId}" lang="pl">${esc(m.title)}</h2>${meta ? `<p class="meta">${meta}</p>` : ""}
-      ${access ? `<p class="access"><span class="access-icon" aria-hidden="true">🎧</span>
-        <span><span lang="pl">Kino Dostępne</span>: ${esc(access.join(", "))}</span></p>` : ""}${cinemas}
-      ${m.description ? `<details><summary>${esc(t.description)}<span class="sr-only">: <span lang="pl">${esc(m.title)}</span></span></summary>
-        <p lang="pl">${esc(m.description)}</p>${m.director ? `<p>${esc(t.director)}: <span lang="pl">${esc(m.director)}</span></p>` : ""}</details>` : ""}
-      </div></article>`;
-  }).join("");
+  $("#list").innerHTML = banner + items.map((it) => movieCard(it, 2, now)).join("");
   return items.length;
 }
+
+// Collapse / expand a day in search results, in place (focus stays on the button).
+$("#list").addEventListener("click", (e) => {
+  const btn = e.target.closest(".day-toggle");
+  if (!btn) return;
+  const day = btn.dataset.day;
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", String(open));
+  document.getElementById(`g-${day}`).hidden = !open;
+  if (open) state.collapsed.delete(day); else state.collapsed.add(day);
+});
 
 function renderStatus() {
   const t = T();
@@ -278,7 +338,8 @@ $("#search").addEventListener("input", (e) => {
   state.query = e.target.value;
   if (!state.data) return;
   const n = render();
-  if (state.query) announce(n ? T().found(films(n)) : T().notFound);
+  if (!state.query) state.collapsed.clear();
+  if (state.query) announce(n ? T().foundIn(films(n), plural(state.lastSearch.days, T().daysIn)) : T().notFound);
 });
 
 $("#filterBtn").onclick = () => $("#filterDlg").showModal();
