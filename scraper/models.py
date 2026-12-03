@@ -25,6 +25,7 @@ class Screening:
     lang: str | None = None  # e.g. "DUB", "NAP" (napisy / subtitles)
     url: str | None = None  # ticket / details link
     note: str | None = None  # e.g. special-event label
+    seats_left: int | None = None  # 0 = sold out
 
 
 @dataclass

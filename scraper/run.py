@@ -11,9 +11,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .models import Movie, normalize_title, to_jsonable
-from .sources import helios, spektrum, zak
+from .sources import helios, kameralne, spektrum, zak
 
-SOURCES = {"helios": helios, "spektrum": spektrum, "zak": zak}
+SOURCES = {"helios": helios, "spektrum": spektrum, "zak": zak, "kameralne": kameralne}
 TZ = ZoneInfo("Europe/Warsaw")
 
 

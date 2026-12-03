@@ -96,8 +96,10 @@ function render() {
       const c = state.cinemas[cid] || { name: cid, city: "" };
       return `<div class="cinema"><div class="cinema-name">${esc(c.name)} <small>${esc(c.city)}</small></div>
         <div class="times">${ss.map((s) => {
-          const tag = [s.format && s.format !== "2D" ? s.format : null, LANG[s.lang] || s.lang, s.note].filter(Boolean).join(" · ");
-          return `<a class="time${s.date < now ? " past" : ""}" href="${esc(s.url || c.url)}" target="_blank" rel="noopener"
+          const soldOut = s.seats_left === 0;
+          const tag = [soldOut ? "немає квитків" : null, s.format && s.format !== "2D" ? s.format : null,
+            LANG[s.lang] || s.lang, s.note].filter(Boolean).join(" · ");
+          return `<a class="time${s.date < now || soldOut ? " past" : ""}" href="${esc(s.url || c.url)}" target="_blank" rel="noopener"
             title="${esc(s.hall || "")}"><b>${hhmm(s.date)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}</a>`;
         }).join("")}</div></div>`;
     }).join("");
