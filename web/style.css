@@ -96,3 +96,12 @@ dialog input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--acc
 .dlg-actions .primary { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.toggles { display: flex; gap: 6px; padding-top: 8px; }
+.toggle[aria-pressed="true"] { background: var(--access); color: var(--access-fg); font-weight: 600; }
+.access {
+  display: flex; gap: 6px; align-items: flex-start; margin: 4px 0 6px; padding: 4px 8px; border-radius: 8px;
+  background: var(--access-bg); color: var(--fg); font-size: .85rem; font-weight: 600;
+}
+:root { --access: #1d6b4f; --access-fg: #fff; --access-bg: #dff3ea; }
+@media (prefers-color-scheme: dark) { :root { --access: #5fd3a3; --access-fg: #0b2219; --access-bg: #163b2d; } }

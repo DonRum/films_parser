@@ -11,7 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .models import Movie, normalize_title, to_jsonable
-from .sources import filmweb, helios, kameralne, spektrum, zak
+from .sources import filmweb, helios, kameralne, kinodostepne, spektrum, zak
 
 SOURCES = {"helios": helios, "spektrum": spektrum, "zak": zak, "kameralne": kameralne, "multikino": filmweb}
 TZ = ZoneInfo("Europe/Warsaw")
@@ -70,6 +70,13 @@ def main(out: str = "data/movies.json") -> int:
     for m in movies:
         m.screenings = [s for s in m.screenings if s.start >= now - timedelta(minutes=30)]
     movies = merge([m for m in movies if m.screenings])
+
+    try:  # accessibility tags; a failure here must not block the schedule
+        n = kinodostepne.tag(movies, kinodostepne.fetch())
+        print(f"kinodostepne: {n} films tagged")
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        errors.append({"source": "kinodostepne", "error": f"{type(e).__name__}: {e}"})
 
     data = {
         "updated": now.isoformat(timespec="seconds"),

@@ -39,6 +39,7 @@ class Movie:
     genres: list[str] = field(default_factory=list)
     director: str | None = None
     screenings: list[Screening] = field(default_factory=list)
+    access: dict | None = None  # Kino Dostępne: ad/lektor/pjm/sdh + app window
 
     @property
     def key(self) -> str:

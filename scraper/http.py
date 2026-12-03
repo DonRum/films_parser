@@ -15,6 +15,8 @@ def get(url: str, *, params=None, retries: int = 3, delay: float = 0.5) -> reque
         try:
             r = _session.get(url, params=params, timeout=30)
             r.raise_for_status()
+            if "charset" not in r.headers.get("Content-Type", "").lower():
+                r.encoding = "utf-8"  # otherwise requests assumes Latin-1 and mangles "ś" etc.
             time.sleep(delay)
             return r
         except requests.RequestException as e:

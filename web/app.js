@@ -18,6 +18,7 @@ const state = {
   day: null, // "YYYY-MM-DD"
   query: "",
   hidden: new Set(JSON.parse(localStorage.getItem("hiddenCinemas") || "[]")),
+  accessOnly: localStorage.getItem("accessOnly") === "1",
 };
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -129,6 +130,16 @@ function screeningLabel(s, c, now) {
 }
 
 /** Renders the list and returns how many films are shown. */
+/** Kino Dostępne features available in the app on the given day ("YYYY-MM-DD"), or null. */
+function accessOn(m, day) {
+  const a = m.access;
+  if (!a) return null;
+  const from = dayKey(new Date(a.from)), to = dayKey(new Date(a.to));
+  if (day < from || day > to) return null;
+  return [a.ad && "аудіодескрипція", a.lektor && "лектор", a.sdh && "субтитри для глухих",
+    a.pjm && "жестова мова"].filter(Boolean);
+}
+
 function render() {
   const q = norm(state.query);
   const now = new Date();
@@ -136,16 +147,19 @@ function render() {
   for (const m of state.data.movies) {
     if (q && !norm(`${m.title} ${m.original_title}`).includes(q)) continue;
     const shows = m.screenings.filter((s) => dayKey(s.date) === state.day && !state.hidden.has(s.cinema_id));
-    if (shows.length) items.push({ m, shows });
+    const access = accessOn(m, state.day);
+    if (state.accessOnly && !access) continue;
+    if (shows.length) items.push({ m, shows, access });
   }
   items.sort((a, b) => a.shows[0].date - b.shows[0].date);
 
   if (!items.length) {
-    $("#list").innerHTML = `<p class="empty">${q ? "Нічого не знайдено" : "Цього дня сеансів немає"}</p>`;
+    $("#list").innerHTML = `<p class="empty">${q ? "Нічого не знайдено"
+      : state.accessOnly ? "Цього дня немає сеансів з доступністю" : "Цього дня сеансів немає"}</p>`;
     return 0;
   }
   const sep = `<span aria-hidden="true"> · </span><span class="sr-only">, </span>`;
-  $("#list").innerHTML = items.map(({ m, shows }, idx) => {
+  $("#list").innerHTML = items.map(({ m, shows, access }, idx) => {
     const byCinema = {};
     for (const s of shows) (byCinema[s.cinema_id] ||= []).push(s);
     const meta = [
@@ -170,7 +184,9 @@ function render() {
     const titleId = `t${idx}`;
     return `<article class="movie" aria-labelledby="${titleId}">
       ${m.poster ? `<img class="poster" loading="lazy" src="${esc(m.poster)}" alt="" onerror="this.outerHTML='<div class=poster></div>'">` : `<div class="poster"></div>`}
-      <div><h2 id="${titleId}" lang="pl">${esc(m.title)}</h2>${meta ? `<p class="meta">${meta}</p>` : ""}${cinemas}
+      <div><h2 id="${titleId}" lang="pl">${esc(m.title)}</h2>${meta ? `<p class="meta">${meta}</p>` : ""}
+      ${access ? `<p class="access"><span class="access-icon" aria-hidden="true">🎧</span>
+        <span><span lang="pl">Kino Dostępne</span>: ${esc(access.join(", "))}</span></p>` : ""}${cinemas}
       ${m.description ? `<details><summary>Опис<span class="sr-only">: <span lang="pl">${esc(m.title)}</span></span></summary>
         <p lang="pl">${esc(m.description)}</p>${m.director ? `<p>Режисер: <span lang="pl">${esc(m.director)}</span></p>` : ""}</details>` : ""}
       </div></article>`;
@@ -181,7 +197,7 @@ function render() {
 function renderStatus() {
   const u = new Date(state.data.updated);
   const errs = state.data.errors || [];
-  const names = { helios: "Helios", spektrum: "Spektrum", zak: "Klub Żak", kameralne: "Kameralne Cafe", multikino: "Multikino" };
+  const names = { helios: "Helios", spektrum: "Spektrum", zak: "Klub Żak", kameralne: "Kameralne Cafe", multikino: "Multikino", kinodostepne: "Kino Dostępne" };
   $("#status").innerHTML = `Розклад оновлено ${u.toLocaleString("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` +
     (errs.length ? `<br><span class="err">Не вдалося оновити: <span lang="pl">${errs.map((e) => esc(names[e.source] || e.source)).join(", ")}</span>. Показано попередні дані.</span>` : "");
 }
@@ -192,6 +208,18 @@ $("#search").addEventListener("input", (e) => {
   if (state.query) announce(n ? `Знайдено ${plural(n, "фільм", "фільми", "фільмів")}` : "Нічого не знайдено");
 });
 $("#filterBtn").onclick = () => $("#filterDlg").showModal();
+const accessBtn = $("#accessBtn");
+accessBtn.setAttribute("aria-pressed", String(state.accessOnly));
+accessBtn.onclick = () => {
+  state.accessOnly = !state.accessOnly;
+  localStorage.setItem("accessOnly", state.accessOnly ? "1" : "0");
+  accessBtn.setAttribute("aria-pressed", String(state.accessOnly));
+  if (!state.data) return;
+  const n = render();
+  announce(state.accessOnly
+    ? (n ? `Лише з доступністю: ${plural(n, "фільм", "фільми", "фільмів")}` : "Цього дня немає сеансів з доступністю")
+    : `Показано всі фільми: ${n}`, 0);
+};
 $("#filterDlg").addEventListener("close", saveFilter);
 $("#selAll").onclick = () => {
   $("#cinemaList").querySelectorAll("input").forEach((i) => (i.checked = true));

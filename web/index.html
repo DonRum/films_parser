@@ -25,6 +25,11 @@
     </div>
     <label for="search" class="sr-only">Пошук фільму за назвою</label>
     <input id="search" type="search" placeholder="Пошук фільму…" autocomplete="off" enterkeyhint="search">
+    <div class="toggles">
+      <button id="accessBtn" type="button" class="chip toggle" aria-pressed="false"
+        aria-describedby="accessHint"><span aria-hidden="true">🎧 </span>Доступність</button>
+      <span id="accessHint" hidden>Лише фільми з аудіодескрипцією або лектором у додатку Kino Dostępne</span>
+    </div>
     <nav id="days" class="chips" aria-label="Вибір дня"></nav>
   </header>
 
