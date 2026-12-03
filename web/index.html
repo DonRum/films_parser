@@ -6,6 +6,7 @@
   <title>Кіно Тримісто</title>
   <meta name="theme-color" content="#15171c">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Кіно">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -13,31 +14,34 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip" href="#list">Перейти до розкладу</a>
   <header>
     <div class="top">
       <h1>Кіно Тримісто</h1>
-      <button id="filterBtn" class="icon-btn" aria-label="Кінотеатри">
-        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
-        <span id="filterCount"></span>
+      <button id="filterBtn" type="button" class="icon-btn" aria-haspopup="dialog" aria-label="Кінотеатри">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
+        <span id="filterCount" aria-hidden="true"></span>
       </button>
     </div>
-    <input id="search" type="search" placeholder="Пошук фільму…" autocomplete="off">
-    <nav id="days" class="chips" aria-label="Дата"></nav>
+    <label for="search" class="sr-only">Пошук фільму за назвою</label>
+    <input id="search" type="search" placeholder="Пошук фільму…" autocomplete="off" enterkeyhint="search">
+    <nav id="days" class="chips" aria-label="Вибір дня"></nav>
   </header>
 
-  <dialog id="filterDlg">
+  <dialog id="filterDlg" aria-labelledby="filterTitle">
     <form method="dialog">
-      <h2>Кінотеатри</h2>
+      <h2 id="filterTitle">Кінотеатри</h2>
       <div id="cinemaList"></div>
       <div class="dlg-actions">
-        <button type="button" id="selAll">Усі</button>
+        <button type="button" id="selAll">Вибрати всі</button>
         <button value="ok" class="primary">Готово</button>
       </div>
     </form>
   </dialog>
 
-  <main id="list" aria-live="polite"><p class="empty">Завантаження…</p></main>
+  <main id="list" tabindex="-1"><p class="empty">Завантаження…</p></main>
 
+  <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
   <footer id="status"></footer>
   <script src="app.js"></script>
 </body>
