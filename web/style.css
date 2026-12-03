@@ -111,3 +111,12 @@ dialog input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--acc
 }
 :root { --warn-bg: #fff4d6; --warn-line: #e3b341; }
 @media (prefers-color-scheme: dark) { :root { --warn-bg: #3a2f12; --warn-line: #a07a1c; } }
+.top-actions { display: flex; align-items: center; gap: 6px; }
+#langSel {
+  min-height: 44px; border-radius: 10px; border: 0; padding: 0 8px; background: var(--chip); color: var(--fg);
+  font-size: .9rem; max-width: 9.5rem;
+}
+.toggles { flex-wrap: wrap; }
+.chip.check { display: inline-flex; align-items: center; gap: 8px; }
+.chip.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.time.started { border-style: dashed; }

@@ -7,7 +7,7 @@ import json
 import os
 import sys
 import traceback
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -112,8 +112,10 @@ def main(out: str = "data/movies.json") -> int:
             errors.append({"source": name, "error": f"{type(e).__name__}: {e}"})
 
     now = datetime.now(TZ)
+    start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     for m in movies:
-        m.screenings = [s for s in m.screenings if s.start >= now - timedelta(minutes=30)]
+        # Keep the whole of today: the app hides past ones itself (with a "show past" switch).
+        m.screenings = [s for s in m.screenings if s.start >= start_of_today]
     movies = merge([m for m in movies if m.screenings])
 
     access_updated, access_stale = tag_access(movies, now, errors)

@@ -18,17 +18,26 @@
   <header>
     <div class="top">
       <h1>Кіно Тримісто</h1>
-      <button id="filterBtn" type="button" class="icon-btn" aria-haspopup="dialog" aria-label="Кінотеатри">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
-        <span id="filterCount" aria-hidden="true"></span>
-      </button>
+      <div class="top-actions">
+        <!-- Trilingual label so the switcher is findable whatever language is on. -->
+        <select id="langSel" aria-label="Мова / Język / Language">
+          <option value="uk" lang="uk">Українська</option>
+          <option value="pl" lang="pl">Polski</option>
+          <option value="en" lang="en">English</option>
+        </select>
+        <button id="filterBtn" type="button" class="icon-btn" aria-haspopup="dialog" aria-label="Кінотеатри">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
+          <span id="filterCount" aria-hidden="true"></span>
+        </button>
+      </div>
     </div>
-    <label for="search" class="sr-only">Пошук фільму за назвою</label>
+    <label for="search" id="searchLabel" class="sr-only">Пошук фільму за назвою</label>
     <input id="search" type="search" placeholder="Пошук фільму…" autocomplete="off" enterkeyhint="search">
     <div class="toggles">
       <button id="accessBtn" type="button" class="chip toggle" aria-pressed="false"
-        aria-describedby="accessHint"><span aria-hidden="true">🎧 </span>Доступність</button>
+        aria-describedby="accessHint"><span aria-hidden="true">🎧 </span><span id="accessLbl">Доступність</span></button>
       <span id="accessHint" hidden>Лише фільми з аудіодескрипцією або лектором у додатку Kino Dostępne</span>
+      <label class="chip check"><input type="checkbox" id="pastChk"> <span id="pastLbl">Минулі сеанси</span></label>
     </div>
     <nav id="days" class="chips" aria-label="Вибір дня"></nav>
   </header>
@@ -39,7 +48,7 @@
       <div id="cinemaList"></div>
       <div class="dlg-actions">
         <button type="button" id="selAll">Вибрати всі</button>
-        <button value="ok" class="primary">Готово</button>
+        <button value="ok" class="primary" id="doneBtn">Готово</button>
       </div>
     </form>
   </dialog>
@@ -48,6 +57,7 @@
 
   <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
   <footer id="status"></footer>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

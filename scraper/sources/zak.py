@@ -140,7 +140,7 @@ def fetch(days: int = 21) -> tuple[list[Cinema], list[Movie]]:
             continue
         m.poster = card["poster"]
         parse_badge(m, card["badge"])
-        m.screenings = [s for s in m.screenings if s.start >= now - timedelta(hours=3)]
+        m.screenings = [s for s in m.screenings if s.start >= now.replace(hour=0, minute=0)]
         if m.screenings:
             movies.append(m)
     return [CINEMA], movies
