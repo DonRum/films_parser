@@ -17,8 +17,8 @@ GitHub Actions (кожні 3 год)
 | Helios Riviera | Gdynia | REST API `restapi.helios.pl` |
 | Kino Spektrum | Sopot | HTML (systembiletowy.pl) |
 | Klub Żak | Gdańsk | HTML + розбір тексту «4-6 grudnia o 20:00» |
-| Kino Kameralne Cafe | Gdańsk | TODO: дані на biletyna.pl |
-| Multikino | — | TODO: сайт за захистом Cloudflare від ботів |
+| Kino Kameralne Cafe | Gdańsk | віджет biletyna.pl |
+| Multikino | Gdańsk | через Filmweb (сам сайт закритий захистом Cloudflare) |
 
 Якщо одне джерело падає, інші все одно публікуються, а внизу додатка з'являється напис «Не вдалося оновити: …».
 

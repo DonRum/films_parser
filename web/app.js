@@ -181,7 +181,7 @@ function render() {
 function renderStatus() {
   const u = new Date(state.data.updated);
   const errs = state.data.errors || [];
-  const names = { helios: "Helios", spektrum: "Spektrum", zak: "Klub Żak", kameralne: "Kameralne Cafe" };
+  const names = { helios: "Helios", spektrum: "Spektrum", zak: "Klub Żak", kameralne: "Kameralne Cafe", multikino: "Multikino" };
   $("#status").innerHTML = `Розклад оновлено ${u.toLocaleString("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` +
     (errs.length ? `<br><span class="err">Не вдалося оновити: <span lang="pl">${errs.map((e) => esc(names[e.source] || e.source)).join(", ")}</span>. Показано попередні дані.</span>` : "");
 }
